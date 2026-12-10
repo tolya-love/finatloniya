@@ -11,3 +11,151 @@
 @media(max-width:420px){.grid.metrics{grid-template-columns:1fr 1fr}.metric-value{font-size:18px}.metric-foot{font-size:10px}.top-actions .icon-btn{width:32px;height:32px}.welcome h2{font-size:28px}.division-meta{grid-template-columns:1fr 1fr}}
 
 .auth-screen.show{display:grid}
+
+/* FINATLONIYA — Apple minimalism, rose and graphite */
+:root {
+  --ink: #29272B;
+  --muted: #77717A;
+  --line: rgba(41,39,43,.12);
+  --paper: #FFFDFB;
+  --card: rgba(255,255,255,.88);
+  --rose: #D9A0B3;
+  --rose-soft: #F0D8E1;
+  --sand: #F2EDE6;
+  --shadow: 0 14px 38px rgba(41,39,43,.08);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  background: linear-gradient(145deg,#FFFDFB,#F8F3F1 58%,#F2EDE6);
+  color: var(--ink);
+}
+
+.sidebar {
+  background: rgba(255,253,251,.94);
+  border-right-color: rgba(41,39,43,.13);
+}
+
+.nav-item { color: #514D53; }
+.nav-item span { color: #9A7182; }
+
+.nav-item.active {
+  background: #F0D8E1;
+  color: #29272B;
+  box-shadow: inset 3px 0 0 #D9A0B3;
+}
+
+.nav-item:hover { background: #F8EDF1; }
+
+.company-avatar,.user-avatar {
+  background: #F0D8E1;
+  color: #29272B;
+}
+
+.advance-btn,.primary-btn {
+  background: #29272B;
+  border-color: #29272B;
+  color: #FFFDFB;
+}
+
+.advance-btn:hover,.primary-btn:hover { background: #454149; }
+
+.auth-screen {
+  background:
+    linear-gradient(120deg,rgba(255,253,251,.82),rgba(240,216,225,.48)),
+    url('assets/city-panorama.jpg') center/cover;
+}
+
+.auth-card { background: rgba(255,253,251,.90); }
+.auth-tabs { background: #F0D8E1; }
+.auth-tabs button.active { background: #FFFDFB; }
+
+.field input:focus,.field select:focus {
+  border-color: #D9A0B3;
+  box-shadow: 0 0 0 3px rgba(217,160,179,.22);
+}
+
+.eyebrow { color: #9A7182; }
+
+.period-pill,.icon-btn,.user-chip {
+  background: #FFFDFB;
+  color: #29272B;
+}
+
+.live-dot { background: #D9A0B3; }
+
+.welcome {
+  background:
+    linear-gradient(90deg,rgba(255,253,251,.96),rgba(255,253,251,.78) 42%,rgba(255,253,251,.10)),
+    url('assets/city-panorama.jpg') center 43%/cover;
+}
+
+.welcome-stat {
+  background: rgba(255,253,251,.84);
+}
+
+.notice {
+  background: #F8EDF1;
+  border-color: #EBD3DC;
+  color: #51434A;
+}
+
+.league-shortcut {
+  background: linear-gradient(110deg,#F0D8E1,#F7F1F4 65%,#E9E3F2);
+}
+
+.metric,.panel,.product-card {
+  background: rgba(255,255,255,.90);
+  border-color: rgba(255,255,255,.96);
+  box-shadow: var(--shadow);
+}
+
+.metric-icon,.activity-icon {
+  background: #F0D8E1;
+  color: #765365;
+}
+
+.text-btn { color: #9A6178; }
+
+.secondary-btn {
+  background: #FFFDFB;
+  color: #29272B;
+}
+
+.secondary-btn:hover { background: #F8EDF1; }
+
+th { background: #F5EEF1; }
+
+tbody tr:hover { background: #FFF7FA; }
+
+.product-icon,.division-visual {
+  background: linear-gradient(145deg,#F0D8E1,#FFFDFB);
+}
+
+.bar { background: #F1E8EC; }
+
+.bar span {
+  background: linear-gradient(90deg,#D9A0B3,#9B7184);
+}
+
+.flow-node { background: #F8F3F6; }
+.profile-hero {
+  background: linear-gradient(120deg,#F0D8E1,#F8F3F6 70%,#E9E3F2);
+}
+
+.big-avatar {
+  background: #D9A0B3;
+  color: #29272B;
+}
+
+.chart-bar {
+  background: linear-gradient(180deg,#D9A0B3,#F0D8E1);
+}
+
+.toast { background: #29272B; }
+dialog { background: #FFFDFB; }
+
+@media(max-width:760px) {
+  .sidebar { background: rgba(255,253,251,.97); }
+}
