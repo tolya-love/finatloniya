@@ -159,3 +159,296 @@ dialog { background: #FFFDFB; }
 @media(max-width:760px) {
   .sidebar { background: rgba(255,253,251,.97); }
 }
+
+/* =========================================
+   FINATLONIYA — APPLE × LUXURY FINTECH
+   ROSE / GRAPHITE / WHITE
+========================================= */
+
+:root {
+  --ink: #211F23;
+  --muted: #716A72;
+  --paper: #FFFDFE;
+  --rose: #D58BA6;
+  --rose-light: #F3D5E1;
+  --rose-pale: #F9EAF0;
+  --graphite: #29272B;
+  --lilac: #E9E3F2;
+  --line: #E8D5DE;
+  --shadow: 0 14px 36px rgba(37,27,33,.09);
+}
+
+body {
+  background: linear-gradient(135deg,#FFFDFE,#F9F1F5 55%,#F2EDE6);
+  color: var(--ink);
+}
+
+/* БОКОВОЕ МЕНЮ */
+
+.sidebar {
+  background: linear-gradient(180deg,#F7E5EC,#F1D9E4);
+  border-right: 1px solid #E6C6D3;
+}
+
+.brand {
+  border-bottom-color: #E4C5D1;
+}
+
+.nav-item {
+  color: #39343A;
+}
+
+.nav-item span {
+  color: #A35F7A;
+}
+
+.nav-item.active {
+  background: #29272B;
+  color: #FFFFFF;
+  box-shadow: 0 5px 16px rgba(41,39,43,.16);
+}
+
+.nav-item.active span {
+  color: #F3D5E1;
+}
+
+.nav-item:hover {
+  background: rgba(255,255,255,.65);
+}
+
+.company-avatar,
+.user-avatar {
+  background: #29272B;
+  color: #FFFFFF;
+}
+
+/* КНОПКИ */
+
+.primary-btn,
+.advance-btn {
+  background: #211F23;
+  border-color: #211F23;
+  color: #FFFFFF;
+  box-shadow: 0 8px 20px rgba(33,31,35,.18);
+}
+
+.primary-btn:hover,
+.advance-btn:hover {
+  background: #51404A;
+}
+
+.secondary-btn {
+  background: #F3D5E1;
+  color: #29272B;
+  border-color: #E8C6D4;
+}
+
+.secondary-btn:hover {
+  background: #EBC2D2;
+}
+
+/* ВЕРХНЯЯ ПАНЕЛЬ */
+
+.topbar {
+  border-bottom-color: rgba(33,31,35,.16);
+}
+
+.topbar h1,
+.section-head h2,
+.panel-head h3 {
+  color: #211F23;
+}
+
+.eyebrow {
+  color: #A35F7A;
+}
+
+.period-pill,
+.icon-btn,
+.user-chip {
+  background: #FFFFFF;
+  color: #29272B;
+  border-color: #E4CDD6;
+}
+
+/* ГЛАВНЫЙ БАННЕР С ГОРОДОМ */
+
+.welcome {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255,250,252,.97) 0%,
+      rgba(250,229,238,.82) 43%,
+      rgba(243,213,225,.18) 100%
+    ),
+    url('assets/city-panorama.jpg') center 43%/cover;
+  border: 1px solid #E9D1DC;
+  box-shadow: 0 16px 38px rgba(68,39,53,.10);
+}
+
+.welcome h2 {
+  color: #211F23;
+}
+
+.welcome-stat {
+  background: rgba(255,255,255,.9);
+  border-color: #FFFFFF;
+}
+
+/* БЛОК ШКОЛЬНОЙ ЛИГИ */
+
+.league-shortcut {
+  background: linear-gradient(
+    105deg,
+    #29272B 0%,
+    #40343C 68%,
+    #755365 100%
+  );
+  border: 1px solid #29272B;
+  color: #FFFFFF;
+}
+
+.league-shortcut b,
+.league-shortcut p,
+.league-shortcut span {
+  color: #FFFFFF;
+}
+
+.league-shortcut button,
+.league-shortcut .primary-btn {
+  background: #F3D5E1;
+  color: #211F23;
+  border-color: #F3D5E1;
+}
+
+/* ФИНАНСОВЫЕ КАРТОЧКИ */
+
+.metric {
+  background: #FFFFFF;
+  border-color: #E9E0E5;
+  box-shadow: var(--shadow);
+}
+
+.metric:nth-child(1) {
+  background: linear-gradient(145deg,#F3D5E1,#F9EAF0);
+  border-color: #E9C3D2;
+}
+
+.metric:nth-child(2) {
+  background: #FFFFFF;
+}
+
+.metric:nth-child(3) {
+  background: linear-gradient(145deg,#29272B,#49404A);
+  border-color: #29272B;
+  color: #FFFFFF;
+}
+
+.metric:nth-child(3) .metric-value,
+.metric:nth-child(3) h3 {
+  color: #FFFFFF;
+}
+
+.metric:nth-child(3) .metric-foot,
+.metric:nth-child(3) .metric-head {
+  color: #E9DDE3;
+}
+
+.metric:nth-child(3) .metric-icon {
+  background: #F3D5E1;
+  color: #29272B;
+}
+
+.metric:nth-child(4) {
+  background: linear-gradient(145deg,#F8EAF0,#FFFFFF);
+  border-color: #EBD5DE;
+}
+
+.metric-icon,
+.activity-icon {
+  background: #F3D5E1;
+  color: #704357;
+}
+
+/* ТАБЛИЦЫ И РАБОЧИЕ БЛОКИ */
+
+.panel,
+.product-card {
+  background: rgba(255,255,255,.97);
+  border-color: #E9E0E5;
+  box-shadow: var(--shadow);
+}
+
+th {
+  background: #F3DDE6;
+  color: #51404A;
+}
+
+tbody tr:hover {
+  background: #FFF3F7;
+}
+
+.text-btn {
+  color: #A04F72;
+}
+
+/* ГРАФИКИ И ИЛЛЮСТРАЦИИ */
+
+.product-icon,
+.division-visual {
+  background: linear-gradient(145deg,#F3D5E1,#FFFFFF);
+  color: #29272B;
+}
+
+.bar {
+  background: #F2E2E9;
+}
+
+.bar span {
+  background: linear-gradient(90deg,#D58BA6,#29272B);
+}
+
+.chart-bar {
+  background: linear-gradient(180deg,#29272B,#D58BA6);
+}
+
+.flow-node {
+  background: #F8EAF0;
+  border-color: #E8C6D4;
+}
+
+/* ПРОФИЛЬ */
+
+.profile-hero {
+  background: linear-gradient(
+    110deg,
+    #F3D5E1,
+    #F8EAF0 65%,
+    #E9E3F2
+  );
+}
+
+.big-avatar {
+  background: #29272B;
+  color: #FFFFFF;
+}
+
+/* ДИАЛОГИ И УВЕДОМЛЕНИЯ */
+
+.toast {
+  background: #211F23;
+  color: #FFFFFF;
+}
+
+dialog {
+  background: #FFFDFE;
+  color: #211F23;
+}
+
+/* МОБИЛЬНАЯ ВЕРСИЯ */
+
+@media(max-width:760px) {
+  .sidebar {
+    background: linear-gradient(180deg,#F7E5EC,#F1D9E4);
+  }
+}
