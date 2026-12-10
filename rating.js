@@ -154,6 +154,6 @@
       document.querySelector('#learningSection')?.scrollIntoView({block:'start'});
     }));
   }
-  function resetView(){Object.assign(view,{source:'local',search:'',grade:'',school:'',sort:'score',stage:null});}
+function resetView(){Object.assign(view,{source:'local',search:'',grade:'',school:'',sort:'score',stage:null});}
 window.FinCrashSchool = window.ФинатлонияSchool = {normalize,recordPeriod,capture,render,bind,profileForm,resetView};
 })();
