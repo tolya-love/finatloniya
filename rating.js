@@ -155,5 +155,5 @@
     }));
   }
   function resetView(){Object.assign(view,{source:'local',search:'',grade:'',school:'',sort:'score',stage:null});}
-  window.ФинатлонияSchool={normalize,recordPeriod,capture,render,bind,profileForm,resetView};
+window.FinCrashSchool = window.ФинатлонияSchool = {normalize,recordPeriod,capture,render,bind,profileForm,resetView};
 })();
