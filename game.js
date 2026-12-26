@@ -37,7 +37,14 @@
   });
   const BASE_DEMAND = Object.fromEntries(Object.entries(PRODUCTS).map(([id,p])=>[id,p.demand]));
   let state = null, currentUser = null;
-  const saveKey = () => SAVE_PREFIX + currentUser;
+  const keyFor = (user,id) => SAVE_PREFIX + user + (id && id!=="main" ? "#"+id : "");
+  const companyIds = () => getAccounts()[currentUser]?.companies || ["main"];
+  const activeId = () => getAccounts()[currentUser]?.active || "main";
+  const saveKey = () => keyFor(currentUser,activeId());
+  const setCompanies = (companies,active) => { const a=getAccounts(); Object.assign(a[currentUser],{companies,active}); setAccounts(a); };
+  const seasonOver = () => state.schoolRating.periods>=12;
+  // Одинаковый рынок для всех компаний аккаунта: число зависит только от игрока, цикла и метки.
+  const roll = tag => { let h=2166136261; for(const c of `${currentUser}|${state.schoolRating.periods}|${tag}`) h=Math.imul(h^c.charCodeAt(0),16777619); h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return ((h^(h>>>16))>>>0)/4294967296; };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const readJSON = (k,fb) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; } catch { return fb; } };
   const sanitizeCompany = s => Array.from(String(s ?? "").replace(/[\u0000-\u001f\u007f]/g,"").replace(/\s+/g," ").trim()).slice(0,32).join("");
@@ -69,14 +76,22 @@
   const toast = msg => { const el=$("#toast"); el.textContent=msg;el.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("show"),2600); };
   const dayName = n => ["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота","Воскресенье"][(n-1)%7];
   const netWorth = () => state.cash + Object.entries(state.stock).reduce((s,[id,q])=>s+q*product(id).base*.35,0)-state.debt;
-  const pageNames = {overview:"Обзор компании",divisions:"Подразделения",production:"Производство",warehouse:"Склад",market:"Рынок",staff:"Персонал",suppliers:"Снабжение",logistics:"Логистика",research:"Развитие",competitors:"Конкуренты",contracts:"Контракты",finance:"Финансы",profile:"Профиль"};
+  const pageNames = {companies:"Мои компании",compare:"Сравнение стратегий",overview:"Обзор компании",divisions:"Подразделения",production:"Производство",warehouse:"Склад",market:"Рынок",staff:"Персонал",suppliers:"Снабжение",logistics:"Логистика",research:"Развитие",competitors:"Конкуренты",contracts:"Контракты",finance:"Финансы",profile:"Профиль"};
   pageNames.rating = "Рейтинг школьников";
   let currentPage="overview";
-  function schoolContext(){return {state, user:currentUser, products:PRODUCTS, accounts:getAccounts(), getAccounts, setAccounts, readSave:key=>readJSON(SAVE_PREFIX+key,null), esc, money, num, initials, metric, panelHead, save, rerender:render, toast};}
+  function schoolContext(){return {state, user:currentUser, products:PRODUCTS, accounts:getAccounts(), getAccounts, setAccounts, readSave:key=>readJSON(keyFor(key,getAccounts()[key]?.active),null), esc, money, num, initials, metric, panelHead, save, rerender:render, toast};}
+  function companyContext(){
+    return {esc,money,num,panelHead,rerender:render,capital:s=>s.cash+Object.entries(s.stock).reduce((n,[id,q])=>n+q*product(id).base*.35,0)-s.debt,
+      list:()=>companyIds().map(id=>({id,active:id===activeId(),state:id===activeId()?state:readJSON(keyFor(currentUser,id),null)})).filter(c=>c.state),
+      open:id=>{save();setCompanies(companyIds(),id);startSession(currentUser);},
+      create:(name,plan)=>{name=sanitizeCompany(name);if(name.length<2)return toast("Название — минимум 2 символа");if(companyIds().length>=FinCrashCompanies.MAX)return;save();const id="c"+Date.now().toString(36),s=defaultState(name);s.plan=plan.trim().slice(0,80);localStorage.setItem(keyFor(currentUser,id),JSON.stringify(s));setCompanies([...companyIds(),id],id);startSession(currentUser);toast("Компания создана");},
+      remove:id=>{if(companyIds().length<2||!confirm("Удалить компанию и её сохранение? Это необратимо."))return;const rest=companyIds().filter(x=>x!==id),was=activeId();localStorage.removeItem(keyFor(currentUser,id));if(id===was){setCompanies(rest,rest[0]);state=null;startSession(currentUser);}else{setCompanies(rest,was);render();}}};
+  }
+  const companies=()=>FinCrashCompanies.companies(companyContext()), compare=()=>FinCrashCompanies.compare(companyContext());
   function rating(){return FinCrashSchool.render(schoolContext());}
   function header(){
-    $("#sideCompany").textContent=state.company; $("#sideAvatar").textContent=initials(state.company); const acc=getAccounts()[currentUser]||{}; $("#sideUser").textContent=`@${acc.login||currentUser}`; $("#userName").textContent=acc.login||currentUser; $("#userAvatar").textContent=initials(acc.login||currentUser); document.title=`${state.company} · Финатлония`; $("#sideTurn").textContent=`День ${state.day}`; $("#sideDate").textContent=dayName(state.day);
-    $("#topTurn").textContent=`День ${state.day}`; $("#breadcrumb").textContent=`КОМПАНИЯ / ${pageNames[currentPage].toUpperCase()}`;$("#pageTitle").textContent=pageNames[currentPage];
+    $("#sideCompany").textContent=state.company; $("#sideAvatar").textContent=initials(state.company); const acc=getAccounts()[currentUser]||{}; $("#sideUser").textContent=`@${acc.login||currentUser}`; $("#userName").textContent=acc.login||currentUser; $("#userAvatar").textContent=initials(acc.login||currentUser); document.title=`${state.company} · Финатлония`; const over=seasonOver(),cycle=over?"Игра окончена":`Цикл ${state.schoolRating.periods+1} из 12`; $("#sideTurn").textContent=cycle; $("#sideDate").textContent=over?"Сыграно 12 циклов":dayName(state.day); $("#topTurn").textContent=cycle;
+    for(const id of ["#advanceBtn","#advanceMobile"]){$(id).disabled=over;$(id).textContent=over?"12 циклов сыграны":"Завершить цикл";} $("#breadcrumb").textContent=`КОМПАНИЯ / ${pageNames[currentPage].toUpperCase()}`;$("#pageTitle").textContent=pageNames[currentPage];
   }
   const metric = (label,value,icon,foot,klass="") => `<div class="metric"><div class="metric-head"><span>${label}</span><span class="metric-icon">${icon}</span></div><div class="metric-value ${klass}">${value}</div><div class="metric-foot">${foot}</div></div>`;
   const panelHead = (title,sub="",action="") => `<div class="panel-head"><div><h3>${title}</h3>${sub?`<p>${sub}</p>`:""}</div>${action}</div>`;
@@ -199,8 +214,10 @@
   }
   function render(){
     header();
-    const pages={overview,divisions,production,warehouse,market,staff,suppliers,logistics,research,competitors,contracts,finance,profile,rating};
-    $("#pageContent").innerHTML=pages[currentPage]();
+    const pages={overview,divisions,production,warehouse,market,staff,suppliers,logistics,research,competitors,contracts,finance,profile,rating,companies,compare};
+    const locked=seasonOver()&&["divisions","production","market","staff","suppliers","logistics","research","contracts"].includes(currentPage);
+    $("#pageContent").innerHTML=(seasonOver()?`<div class="notice">Игра «${esc(state.company)}» завершена после 12 циклов. <button class="text-btn" data-go="compare">Сравнить стратегии</button> <button class="text-btn" data-go="companies">Начать новую компанию</button></div>`:"")+pages[currentPage]();
+    if(locked)$("#pageContent").querySelectorAll("button:not([data-go]),input,select").forEach(el=>el.disabled=true);
     $("#navigation").querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===currentPage));
     bindPage();
   }
@@ -208,6 +225,7 @@
   function addEvent(icon,title,desc){state.events.unshift({day:state.day,icon,title,desc,time:`День ${state.day}`});state.events=state.events.slice(0,12);}
   function bindPage(){
     FinCrashSchool.bind(schoolContext());
+    FinCrashCompanies.bind(companyContext());
     document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
     $("#pageContent").querySelectorAll("[data-toggle]").forEach(b=>b.addEventListener("click",()=>{let d=state.divisions.find(x=>x.id===Number(b.dataset.toggle));d.active=!d.active;addEvent("⚙",d.active?"Подразделение запущено":"Подразделение приостановлено",d.name);save();render();toast(d.active?"Подразделение запущено":"Работа подразделения остановлена");}));
     $("#pageContent").querySelectorAll("[data-upgrade]").forEach(b=>b.addEventListener("click",()=>{let d=state.divisions.find(x=>x.id===Number(b.dataset.upgrade)),cost=12000*d.level;if(state.cash<cost)return toast("Недостаточно средств");state.cash-=cost;d.level++;addEvent("⬆","Подразделение улучшено",`${d.name}: уровень ${d.level}`);save();render();toast("Уровень подразделения повышен");}));
@@ -223,14 +241,14 @@
     const saveCompany=$("#saveCompany");if(saveCompany){const inp=$("#companyInput"),hint=$("#companyHint");const doSave=()=>{const name=sanitizeCompany(inp.value);if(Array.from(name).length<2){hint.textContent="Название должно содержать минимум 2 символа";hint.classList.add("bad");return;}if(name===state.company){hint.textContent="Это название уже используется";hint.classList.add("bad");return;}const old=state.company;state.company=name;addEvent("✎","Компания переименована",`${old} → ${name}`);save();render();toast("Название компании обновлено");};saveCompany.addEventListener("click",doSave);inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doSave();}});inp.addEventListener("input",()=>{hint.classList.remove("bad");hint.textContent=`${Array.from(inp.value.trim()).length}/32 символов`;});}
     const chPass=$("#changePass");if(chPass)chPass.addEventListener("click",async()=>{const hint=$("#passHint"),fail=m=>{hint.textContent=m;hint.hidden=false;};hint.hidden=true;const oldP=$("#pwOld").value,n1=$("#pwNew").value,n2=$("#pwNew2").value;if(n1.length<6)return fail("Новый пароль должен быть не короче 6 символов");if(n1!==n2)return fail("Новые пароли не совпадают");const accounts=getAccounts(),acc=accounts[currentUser];if(!acc)return fail("Аккаунт не найден");try{if(await hashPassword(oldP,acc.salt,acc.algo)!==acc.hash)return fail("Текущий пароль указан неверно");const salt=makeSalt(),algo=pickAlgo();accounts[currentUser]={...acc,salt,algo,hash:await hashPassword(n1,salt,algo)};setAccounts(accounts);["#pwOld","#pwNew","#pwNew2"].forEach(s=>$(s).value="");toast("Пароль изменён");}catch{fail("Не удалось сменить пароль в этом браузере");}});
     const lo2=$("#logoutBtn2");if(lo2)lo2.addEventListener("click",logout);
-    const delAcc=$("#deleteAccount");if(delAcc)delAcc.addEventListener("click",()=>{if(!confirm("Удалить аккаунт и всё его сохранение? Это действие необратимо."))return;const accounts=getAccounts();delete accounts[currentUser];setAccounts(accounts);localStorage.removeItem(saveKey());logout();toast("Аккаунт удалён");});
+    const delAcc=$("#deleteAccount");if(delAcc)delAcc.addEventListener("click",()=>{if(!confirm("Удалить аккаунт и всё его сохранение? Это действие необратимо."))return;const accounts=getAccounts();companyIds().forEach(id=>localStorage.removeItem(keyFor(currentUser,id)));delete accounts[currentUser];setAccounts(accounts);state=null;logout();toast("Аккаунт удалён");});
     const exp=$("#exportSave");if(exp)exp.addEventListener("click",()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`fincrash-save-day-${state.day}.json`;a.click();URL.revokeObjectURL(url);toast("Сохранение экспортировано");});
     const imp=$("#importSave");if(imp)imp.addEventListener("change",async()=>{const file=imp.files&&imp.files[0];if(!file)return;try{const imported=JSON.parse(await file.text());if(!imported||!imported.stock||!imported.prices||!Array.isArray(imported.divisions))throw new Error("invalid save");imported.company=sanitizeCompany(imported.company)||state.company;localStorage.setItem(saveKey(),JSON.stringify(imported));location.reload();}catch(e){toast("Не удалось импортировать: неверный файл");}});
     const reset=$("#resetSave");if(reset)reset.addEventListener("click",()=>{if(!confirm("Удалить текущее сохранение и начать заново? Название компании сохранится."))return;localStorage.setItem(saveKey(),JSON.stringify(defaultState(state.company)));location.reload();});
     $("#pageContent").querySelectorAll("[data-research]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.research,r=researchDefs[id];if(state.cash<r.cost)return toast("Недостаточно средств");state.cash-=r.cost;state.researchProgress[id]=1;addEvent("⌘","Исследование начато",r.name);save();render();toast("Исследование начато");}));
   }
   function advance(){
-    if(!state||!currentUser)return;
+    if(!state||!currentUser||seasonOver())return;
     let revenue=0,productionCosts=0,sold=0,events=[];
     const purchases=state.pendingCosts.purchases||0, logistics=state.pendingCosts.logistics||0;
     state.pendingCosts={purchases:0,logistics:0};
@@ -269,7 +287,7 @@
       const qualityBoost=1+state.research.quality*.035;
       const priceFactor=Math.max(.08,Math.min(1.35,1.05-(ratio/qualityBoost-1)*.82));
       const reputationFactor=.65+state.reputation/220;
-      const demand=Math.max(0,Math.floor(p.demand*state.market.trend/state.market.competition*(.88+Math.random()*.24)*priceFactor*reputationFactor*(1+state.research.marketing*.06)));
+      const demand=Math.max(0,Math.floor(p.demand*state.market.trend/state.market.competition*(.88+roll("d"+id)*.24)*priceFactor*reputationFactor*(1+state.research.marketing*.06)));
       const soldQty=Math.min(qty,demand);
       if(soldQty>0){const rev=soldQty*state.prices[id];state.stock[id]-=soldQty;revenue+=rev;sold+=soldQty;state.salesLog.unshift({day:state.day,id,qty:soldQty,price:state.prices[id],revenue:rev});events.push(`Продано: ${p.name} — ${soldQty} ед. по ${money(state.prices[id])}.`);}
     }
@@ -282,15 +300,19 @@
     state.lastPeriod={revenue,costs,profit,sold,productionCosts,wages,maintenance,purchases,logistics};
     state.history.push({day:state.day,revenue,costs,profit,cash:state.cash});
     FinCrashSchool.recordPeriod(state, PRODUCTS, state.salesLog.filter(sale=>sale.day===state.day));
+    const sales=state.salesLog.filter(x=>x.day===state.day&&!x.contract), market=sales.reduce((n,x)=>n+x.revenue,0);
+    (state.log ||= []).push({cycle:state.schoolRating.periods,revenue,profit,wages,maintenance,supply:productionCosts+purchases+logistics,
+      markup:market?sales.reduce((n,x)=>n+x.price/product(x.id).base*x.revenue,0)/market:0,
+      stockValue:Object.entries(state.stock).reduce((n,[id,q])=>n+q*product(id).base*.35,0)});
     state.history=state.history.slice(-45);state.salesLog=state.salesLog.slice(0,80);
-    state.market.trend=Math.max(.72,Math.min(1.28,state.market.trend+(.5-Math.random())*.12));
-    state.market.competition=Math.max(.8,Math.min(1.25,state.market.competition+(.5-Math.random())*.06));
+    state.market.trend=Math.max(.72,Math.min(1.28,state.market.trend+(.5-roll("trend"))*.12));
+    state.market.competition=Math.max(.8,Math.min(1.25,state.market.competition+(.5-roll("comp"))*.06));
     state.market.news=state.market.trend>1.12?"Спрос на рынке растёт":state.market.trend<.9?"Покупатели сокращают расходы":"Рынок стабилен";
-    for(const id of Object.keys(PRODUCTS)){PRODUCTS[id].demand=Math.max(10,Math.round(PRODUCTS[id].demand*(.94+Math.random()*.12)));state.marketDemand[id]=PRODUCTS[id].demand;}
+    for(const id of Object.keys(PRODUCTS)){PRODUCTS[id].demand=Math.max(10,Math.round(PRODUCTS[id].demand*(.94+roll("p"+id)*.12)));state.marketDemand[id]=PRODUCTS[id].demand;}
     state.day++;
     state.contractOffers=[];
     state.events=events.slice(0,7).map((desc,i)=>({day:state.day-1,icon:["↗","⚙","▤","₽","✦","◈","🚚"][i%7],title:desc.split(":")[0].slice(0,48),desc,time:`День ${state.day-1}`})).concat(state.events).slice(0,12);
-    save();render();toast(`Период завершён. Финансовый результат: ${money(profit)}`);
+    save();render();toast(`Цикл завершён. Финансовый результат: ${money(profit)}`);
   }
   $("#navigation").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b)go(b.dataset.page);});
   $("#advanceBtn").addEventListener("click",advance);
@@ -373,7 +395,7 @@
   $("#registerForm").addEventListener("submit",onRegister);
   $("#logoutBtn").addEventListener("click",logout);
   $("#userChip").addEventListener("click",()=>go("profile"));
-  $("#companyMini").addEventListener("click",()=>go("profile"));
+  $("#companyMini").addEventListener("click",()=>go("companies"));
   const savedSession=localStorage.getItem(SESSION_KEY);
   if(savedSession&&getAccounts()[savedSession])startSession(savedSession);
   else showAuth(Object.keys(getAccounts()).length?"login":"register");
