@@ -44,7 +44,7 @@
   const setCompanies = (companies,active) => { const a=getAccounts(); Object.assign(a[currentUser],{companies,active}); setAccounts(a); };
   const seasonOver = () => state.schoolRating.periods>=12;
   // Одинаковый рынок для всех компаний аккаунта: число зависит только от игрока, цикла и метки.
-  const roll = tag => { let h=2166136261; for(const c of `${currentUser}|${state.schoolRating.periods}|${tag}`) h=Math.imul(h^c.charCodeAt(0),16777619); h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return ((h^(h>>>16))>>>0)/4294967296; };
+  const roll = (tag,cycle=state.schoolRating.periods) => { let h=2166136261; for(const c of `${currentUser}|${cycle}|${tag}`) h=Math.imul(h^c.charCodeAt(0),16777619); h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return ((h^(h>>>16))>>>0)/4294967296; };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const readJSON = (k,fb) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; } catch { return fb; } };
   const sanitizeCompany = s => Array.from(String(s ?? "").replace(/[\u0000-\u001f\u007f]/g,"").replace(/\s+/g," ").trim()).slice(0,32).join("");
@@ -88,6 +88,7 @@
       remove:id=>{if(companyIds().length<2||!confirm("Удалить компанию и её сохранение? Это необратимо."))return;const rest=companyIds().filter(x=>x!==id),was=activeId();localStorage.removeItem(keyFor(currentUser,id));if(id===was){setCompanies(rest,rest[0]);state=null;startSession(currentUser);}else{setCompanies(rest,was);render();}}};
   }
   const companies=()=>FinCrashCompanies.companies(companyContext()), compare=()=>FinCrashCompanies.compare(companyContext());
+  const eventNow=()=>FinCrashEvents.current(state.schoolRating.periods,roll);
   function rating(){return FinCrashSchool.render(schoolContext());}
   function header(){
     $("#sideCompany").textContent=state.company; $("#sideAvatar").textContent=initials(state.company); const acc=getAccounts()[currentUser]||{}; $("#sideUser").textContent=`@${acc.login||currentUser}`; $("#userName").textContent=acc.login||currentUser; $("#userAvatar").textContent=initials(acc.login||currentUser); document.title=`${state.company} · Финатлония`; const over=seasonOver(),cycle=over?"Игра окончена":`Цикл ${state.schoolRating.periods+1} из 12`; $("#sideTurn").textContent=cycle; $("#sideDate").textContent=over?"Сыграно 12 циклов":dayName(state.day); $("#topTurn").textContent=cycle;
@@ -179,7 +180,7 @@
   }
   function finance(){
     const hist=state.history.slice(-10),max=Math.max(1,...hist.map(h=>Math.max(h.revenue,h.costs)));
-    return `<div class="section-head"><div><h2>Финансовый центр</h2><p>Движение средств, расходы и результаты компании.</p></div></div><div class="grid metrics">${metric("Баланс",money(state.cash),"₽","Доступные средства")}${metric("Капитал",money(netWorth()),"◈","С учётом условных запасов")}${metric("Задолженность",money(state.debt),"⌁","Кредитная система пока не включена")}${metric("Последняя прибыль",money(state.lastPeriod.profit),"↗","После расходов",state.lastPeriod.profit>0?"positive":state.lastPeriod.profit<0?"negative":"")}</div><div class="grid two-col"><div class="panel">${panelHead("Выручка и расходы","Последние игровые периоды")}<div class="finance-chart">${hist.map(h=>`<div class="chart-col"><div class="chart-bar" title="Выручка ${money(h.revenue)}" style="height:${Math.max(3,h.revenue/max*100)}%"></div><div class="chart-bar" title="Расходы ${money(h.costs)}" style="height:${Math.max(3,h.costs/max*100)}%;background:linear-gradient(180deg,#3a2f45,#181623)"></div><small>${h.day}</small></div>`).join("")}</div><div class="form-row" style="margin-top:12px"><span class="status" style="background:#f6eaf0;color:#958087">■ Выручка</span><span class="status" style="background:#ece8ee;color:#181623">■ Расходы</span></div></div><div class="panel">${panelHead("Сводка последнего периода","Финансовые операции")}<div class="ledger"><div class="ledger-row"><span>Выручка от продаж</span><b class="positive">+${money(state.lastPeriod.revenue)}</b></div><div class="ledger-row"><span>Производство и сырьё</span><b class="negative">−${money(state.lastPeriod.productionCosts||0)}</b></div><div class="ledger-row"><span>Зарплата</span><b class="negative">−${money(state.lastPeriod.wages||0)}</b></div><div class="ledger-row"><span>Обслуживание</span><b class="negative">−${money(state.lastPeriod.maintenance||0)}</b></div><div class="ledger-row"><span>Закупки</span><b class="negative">−${money(state.lastPeriod.purchases||0)}</b></div><div class="ledger-row"><span>Логистика</span><b class="negative">−${money(state.lastPeriod.logistics||0)}</b></div><div class="ledger-row"><span>Итог периода</span><b class="${state.lastPeriod.profit>=0?"positive":"negative"}">${money(state.lastPeriod.profit)}</b></div></div></div></div><div class="panel">${panelHead("История периодов","Баланс и финансовый результат")}<div class="table-wrap"><table><thead><tr><th>ПЕРИОД</th><th>ВЫРУЧКА</th><th>РАСХОДЫ</th><th>ПРИБЫЛЬ</th><th>БАЛАНС</th></tr></thead><tbody>${state.history.slice().reverse().map(h=>`<tr><td>День ${h.day}</td><td>${money(h.revenue)}</td><td>${money(h.costs)}</td><td class="${h.profit>=0?"positive":"negative"}"><b>${money(h.profit)}</b></td><td>${money(h.cash)}</td></tr>`).join("")}</tbody></table></div></div><div class="panel">${panelHead("Управление сохранением","Резервная копия или перенос игры между браузерами")}<div class="form-row"><button class="primary-btn" id="exportSave">Экспортировать сохранение</button><label class="secondary-btn" for="importSave" style="cursor:pointer">Импортировать сохранение</label><input id="importSave" type="file" accept="application/json,.json" style="display:none"><button class="danger-btn" id="resetSave">Начать заново</button></div><p class="muted" style="margin-top:12px">Экспорт создаёт JSON-файл со всеми игровыми данными. Импорт заменяет текущее сохранение. Сброс необратим.</p></div>`;
+    return `<div class="section-head"><div><h2>Финансовый центр</h2><p>Движение средств, расходы и результаты компании.</p></div></div><div class="grid metrics">${metric("Баланс",money(state.cash),"₽","Доступные средства")}${metric("Капитал",money(netWorth()),"◈","С учётом условных запасов")}${metric("Задолженность",money(state.debt),"⌁","Кредитная система пока не включена")}${metric("Последняя прибыль",money(state.lastPeriod.profit),"↗","После расходов",state.lastPeriod.profit>0?"positive":state.lastPeriod.profit<0?"negative":"")}</div><div class="grid two-col"><div class="panel">${panelHead("Выручка и расходы","Последние игровые периоды")}<div class="finance-chart">${hist.map(h=>`<div class="chart-col"><div class="chart-bar" title="Выручка ${money(h.revenue)}" style="height:${Math.max(3,h.revenue/max*100)}%"></div><div class="chart-bar" title="Расходы ${money(h.costs)}" style="height:${Math.max(3,h.costs/max*100)}%;background:linear-gradient(180deg,#3a2f45,#181623)"></div><small>${h.day}</small></div>`).join("")}</div><div class="form-row" style="margin-top:12px"><span class="status" style="background:#f6eaf0;color:#958087">■ Выручка</span><span class="status" style="background:#ece8ee;color:#181623">■ Расходы</span></div></div><div class="panel">${panelHead("Сводка последнего периода","Финансовые операции")}<div class="ledger"><div class="ledger-row"><span>Выручка от продаж</span><b class="positive">+${money(state.lastPeriod.revenue)}</b></div><div class="ledger-row"><span>Производство и сырьё</span><b class="negative">−${money(state.lastPeriod.productionCosts||0)}</b></div><div class="ledger-row"><span>Зарплата</span><b class="negative">−${money(state.lastPeriod.wages||0)}</b></div><div class="ledger-row"><span>Обслуживание</span><b class="negative">−${money(state.lastPeriod.maintenance||0)}</b></div><div class="ledger-row"><span>Закупки</span><b class="negative">−${money(state.lastPeriod.purchases||0)}</b></div><div class="ledger-row"><span>Логистика</span><b class="negative">−${money(state.lastPeriod.logistics||0)}</b></div><div class="ledger-row"><span>Налоги</span><b class="negative">−${money(state.lastPeriod.tax||0)}</b></div><div class="ledger-row"><span>Итог периода</span><b class="${state.lastPeriod.profit>=0?"positive":"negative"}">${money(state.lastPeriod.profit)}</b></div></div></div></div><div class="panel">${panelHead("История периодов","Баланс и финансовый результат")}<div class="table-wrap"><table><thead><tr><th>ПЕРИОД</th><th>ВЫРУЧКА</th><th>РАСХОДЫ</th><th>ПРИБЫЛЬ</th><th>БАЛАНС</th></tr></thead><tbody>${state.history.slice().reverse().map(h=>`<tr><td>День ${h.day}</td><td>${money(h.revenue)}</td><td>${money(h.costs)}</td><td class="${h.profit>=0?"positive":"negative"}"><b>${money(h.profit)}</b></td><td>${money(h.cash)}</td></tr>`).join("")}</tbody></table></div></div><div class="panel">${panelHead("Управление сохранением","Резервная копия или перенос игры между браузерами")}<div class="form-row"><button class="primary-btn" id="exportSave">Экспортировать сохранение</button><label class="secondary-btn" for="importSave" style="cursor:pointer">Импортировать сохранение</label><input id="importSave" type="file" accept="application/json,.json" style="display:none"><button class="danger-btn" id="resetSave">Начать заново</button></div><p class="muted" style="margin-top:12px">Экспорт создаёт JSON-файл со всеми игровыми данными. Импорт заменяет текущее сохранение. Сброс необратим.</p></div>`;
   }
 
   function profile(){
@@ -216,7 +217,7 @@
     header();
     const pages={overview,divisions,production,warehouse,market,staff,suppliers,logistics,research,competitors,contracts,finance,profile,rating,companies,compare};
     const locked=seasonOver()&&["divisions","production","market","staff","suppliers","logistics","research","contracts"].includes(currentPage);
-    $("#pageContent").innerHTML=(seasonOver()?`<div class="notice">Игра «${esc(state.company)}» завершена после 12 циклов. <button class="text-btn" data-go="compare">Сравнить стратегии</button> <button class="text-btn" data-go="companies">Начать новую компанию</button></div>`:"")+pages[currentPage]();
+    $("#pageContent").innerHTML=(seasonOver()?`<div class="notice">Игра «${esc(state.company)}» завершена после 12 циклов. <button class="text-btn" data-go="compare">Сравнить стратегии</button> <button class="text-btn" data-go="companies">Начать новую компанию</button></div>`:"")+(!seasonOver()&&!["profile","companies","compare","rating"].includes(currentPage)?FinCrashEvents.banner(eventNow()):"")+pages[currentPage]();
     if(locked)$("#pageContent").querySelectorAll("button:not([data-go]),input,select").forEach(el=>el.disabled=true);
     $("#navigation").querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===currentPage));
     bindPage();
@@ -235,7 +236,7 @@
     const fill=$("#fillMarket");if(fill)fill.addEventListener("click",()=>{Object.keys(PRODUCTS).forEach(id=>state.saleTargets[id]=(["bread","shirts","furniture"].includes(id)?state.stock[id]:0));save();render();toast("Готовая продукция выставлена на продажу");});
     const hire=$("#hire");if(hire)hire.addEventListener("click",()=>{if(state.cash<1500)return toast("Недостаточно средств");state.cash-=1500;state.employees++;addEvent("♙","Новый сотрудник",`В компании теперь ${state.employees} сотрудников`);save();render();toast("Сотрудник нанят");});
     const fire=$("#fire");if(fire)fire.addEventListener("click",()=>{if(state.employees<=1)return toast("Нельзя сократить штат ниже одного человека");state.employees--;addEvent("♙","Изменение штата",`В компании ${state.employees} сотрудников`);save();render();toast("Штат сокращён");});
-    $("#pageContent").querySelectorAll("[data-order]").forEach(b=>b.addEventListener("click",()=>{const s=state.suppliers.find(x=>x.id===b.dataset.order),pid=$(`#supplierProduct-${s.id}`).value,qty=Math.max(1,Math.min(500,Math.floor(Number($(`#supplierQty-${s.id}`).value)||1))),cost=Math.round(product(pid).cost*(1-s.discount)*qty);if(state.cash<cost)return toast("Недостаточно средств для заказа");state.cash-=cost;state.pendingCosts.purchases=(state.pendingCosts.purchases||0)+cost;state.purchaseOrders.push({supplier:s.id,supplierName:s.name,product:pid,qty,cost,arriveDay:state.day+(s.lead?2:1)});addEvent("⇄","Заказ поставщику оформлен",`${qty} ед. товара «${product(pid).name}»`);save();render();toast("Заказ оформлен");}));
+    $("#pageContent").querySelectorAll("[data-order]").forEach(b=>b.addEventListener("click",()=>{const s=state.suppliers.find(x=>x.id===b.dataset.order),pid=$(`#supplierProduct-${s.id}`).value,qty=Math.max(1,Math.min(500,Math.floor(Number($(`#supplierQty-${s.id}`).value)||1))),cost=Math.round(product(pid).cost*eventNow().costFor(pid)*(1-s.discount)*qty);if(state.cash<cost)return toast("Недостаточно средств для заказа");state.cash-=cost;state.pendingCosts.purchases=(state.pendingCosts.purchases||0)+cost;state.purchaseOrders.push({supplier:s.id,supplierName:s.name,product:pid,qty,cost,arriveDay:state.day+(s.lead?2:1)});addEvent("⇄","Заказ поставщику оформлен",`${qty} ед. товара «${product(pid).name}»`);save();render();toast("Заказ оформлен");}));
     const send=$("#sendShipment");if(send)send.addEventListener("click",()=>{const pid=$("#shipProduct").value,qty=Math.max(1,Math.floor(Number($("#shipQty").value)||1)),reg=$("#shipRegion").value,regionName={central:"Центральный",north:"Северный",south:"Южный"}[reg],mult={central:1,north:1.4,south:1.2}[reg],cost=Math.round((800-state.research.logistics*100)*mult+qty*8);if(qty>state.stock[pid])return toast("На складе недостаточно товара");if(state.cash<cost)return toast("Недостаточно средств на доставку");state.stock[pid]-=qty;state.cash-=cost;state.pendingCosts.logistics=(state.pendingCosts.logistics||0)+cost;state.shipments.unshift({product:pid,qty,region:regionName,status:"В пути",day:state.day,arriveDay:state.day+1,cost});addEvent("🚚","Создана отправка",`${qty} ед. товара «${product(pid).name}» в регион «${regionName}»`);save();render();toast("Отправка создана");});
     $("#pageContent").querySelectorAll("[data-contract-accept]").forEach(b=>b.addEventListener("click",()=>{const i=state.contractOffers.findIndex(o=>o.id===b.dataset.contractAccept);if(i<0)return;const c=state.contractOffers[i];if(state.contracts.length>=6)return toast("Сначала выполните текущие контракты");state.contracts.push({...c,acceptedDay:state.day});state.contractOffers.splice(i,1);addEvent("📄","Контракт принят",`${c.client}: ${c.qty} ед. товара «${product(c.product).name}» до дня ${c.deadline}`);save();render();toast("Контракт принят");}));
     const saveCompany=$("#saveCompany");if(saveCompany){const inp=$("#companyInput"),hint=$("#companyHint");const doSave=()=>{const name=sanitizeCompany(inp.value);if(Array.from(name).length<2){hint.textContent="Название должно содержать минимум 2 символа";hint.classList.add("bad");return;}if(name===state.company){hint.textContent="Это название уже используется";hint.classList.add("bad");return;}const old=state.company;state.company=name;addEvent("✎","Компания переименована",`${old} → ${name}`);save();render();toast("Название компании обновлено");};saveCompany.addEventListener("click",doSave);inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doSave();}});inp.addEventListener("input",()=>{hint.classList.remove("bad");hint.textContent=`${Array.from(inp.value.trim()).length}/32 символов`;});}
@@ -249,6 +250,7 @@
   }
   function advance(){
     if(!state||!currentUser||seasonOver())return;
+    const ev=eventNow();
     let revenue=0,productionCosts=0,sold=0,events=[];
     const purchases=state.pendingCosts.purchases||0, logistics=state.pendingCosts.logistics||0;
     state.pendingCosts={purchases:0,logistics:0};
@@ -259,16 +261,16 @@
     for(const [id,progress] of Object.entries(state.researchProgress)){if(progress>0&&progress<100){state.researchProgress[id]=Math.min(100,progress+35);if(state.researchProgress[id]===100){state.research[id]++;events.push(`Исследование завершено: ${researchDefs[id].name}.`);}}}
     // Production with recipe inputs.
     for(const d of state.divisions.filter(x=>x.active)){
-      const id=d.product,p=product(id),planned=(state.production[id]||0)*d.level;
+      const id=d.product,p=product(id),planned=Math.round((state.production[id]||0)*d.level*ev.output);
       if(!p.recipe){ // resource production by forestry/mining/farm-like divisions
-        if(["grain","timber"].includes(id)){const made=Math.min(planned,10+d.level*4);state.stock[id]+=made;productionCosts+=made*(id==="grain"?9:24);if(made)events.push(`${p.name}: добыто/выращено ${made} ед.`);}
+        if(["grain","timber"].includes(id)){const made=Math.floor(Math.min(planned,(10+d.level*4)*ev.output)*(ev.raw===id?.5:1));state.stock[id]+=made;productionCosts+=Math.round(made*(id==="grain"?9:24)*ev.costFor(id));if(made)events.push(`${p.name}: добыто/выращено ${made} ед.`);}
         continue;
       }
       let possible=planned;
       for(const [raw,perUnit] of Object.entries(p.recipe))possible=Math.min(possible,Math.floor(state.stock[raw]/perUnit));
       possible=Math.max(0,possible);
-      for(const [raw,perUnit] of Object.entries(p.recipe)){state.stock[raw]-=possible*perUnit;productionCosts+=possible*perUnit*product(raw).cost;}
-      const labour=Math.ceil(possible*7*(1-state.research.efficiency*.035));productionCosts+=labour;
+      for(const [raw,perUnit] of Object.entries(p.recipe)){state.stock[raw]-=possible*perUnit;productionCosts+=Math.round(possible*perUnit*product(raw).cost*ev.costFor(raw));}
+      const labour=Math.ceil(possible*7*(1-state.research.efficiency*.035)*ev.labour*ev.index);productionCosts+=labour;
       state.stock[id]+=possible;
       if(possible<planned)events.push(`${p.name}: выпущено ${possible} из ${planned} ед. — ограничение по сырью.`);
       else if(possible>0)events.push(`${p.name}: выпущено ${possible} ед.`);
@@ -283,25 +285,26 @@
     for(const id of Object.keys(PRODUCTS)){
       const p=product(id),qty=Math.min(state.stock[id],state.saleTargets[id]);
       if(qty<=0)continue;
-      const ratio=state.prices[id]/p.base;
+      const ratio=state.prices[id]/(p.base*ev.index);
       const qualityBoost=1+state.research.quality*.035;
       const priceFactor=Math.max(.08,Math.min(1.35,1.05-(ratio/qualityBoost-1)*.82));
       const reputationFactor=.65+state.reputation/220;
-      const demand=Math.max(0,Math.floor(p.demand*state.market.trend/state.market.competition*(.88+roll("d"+id)*.24)*priceFactor*reputationFactor*(1+state.research.marketing*.06)));
+      const demand=Math.max(0,Math.floor(p.demand*state.market.trend/state.market.competition*(.88+roll("d"+id)*.24)*priceFactor*reputationFactor*(1+state.research.marketing*.06)*ev.demandFor(id)));
       const soldQty=Math.min(qty,demand);
       if(soldQty>0){const rev=soldQty*state.prices[id];state.stock[id]-=soldQty;revenue+=rev;sold+=soldQty;state.salesLog.unshift({day:state.day,id,qty:soldQty,price:state.prices[id],revenue:rev});events.push(`Продано: ${p.name} — ${soldQty} ед. по ${money(state.prices[id])}.`);}
     }
-    const wages=state.employees*480,maintenance=state.divisions.reduce((s,d)=>s+(d.active?650*d.level:180),0);
-    const costs=productionCosts+wages+maintenance+purchases+logistics,profit=revenue-costs;
-    state.cash+=revenue-productionCosts-wages-maintenance;
+    const wages=Math.round(state.employees*480*ev.index),maintenance=Math.round(state.divisions.reduce((s,d)=>s+(d.active?650*d.level:180),0)*ev.index),tax=Math.round(revenue*ev.tax);
+    events.unshift(`${ev.title}: ${ev.text}`);
+    const costs=productionCosts+wages+maintenance+purchases+logistics+tax,profit=revenue-costs;
+    state.cash+=revenue-productionCosts-wages-maintenance-tax;
     if(state.cash<0){state.reputation=Math.max(0,state.reputation-4);events.push("Баланс отрицательный: пересмотрите цены и расходы.");}
     else if(profit>0)state.reputation=Math.min(100,state.reputation+1);
     else state.reputation=Math.max(0,state.reputation-1);
-    state.lastPeriod={revenue,costs,profit,sold,productionCosts,wages,maintenance,purchases,logistics};
+    state.lastPeriod={revenue,costs,profit,sold,productionCosts,wages,maintenance,purchases,logistics,tax};
     state.history.push({day:state.day,revenue,costs,profit,cash:state.cash});
     FinCrashSchool.recordPeriod(state, PRODUCTS, state.salesLog.filter(sale=>sale.day===state.day));
     const sales=state.salesLog.filter(x=>x.day===state.day&&!x.contract), market=sales.reduce((n,x)=>n+x.revenue,0);
-    (state.log ||= []).push({cycle:state.schoolRating.periods,revenue,profit,wages,maintenance,supply:productionCosts+purchases+logistics,
+    (state.log ||= []).push({cycle:state.schoolRating.periods,revenue,profit,wages,maintenance,tax,event:ev.title,supply:productionCosts+purchases+logistics,
       markup:market?sales.reduce((n,x)=>n+x.price/product(x.id).base*x.revenue,0)/market:0,
       stockValue:Object.entries(state.stock).reduce((n,[id,q])=>n+q*product(id).base*.35,0)});
     state.history=state.history.slice(-45);state.salesLog=state.salesLog.slice(0,80);
